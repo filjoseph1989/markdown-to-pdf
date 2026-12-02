@@ -11,6 +11,7 @@ Convert Markdown (`.md`) documents to clean, print-ready PDFs using a headless b
 - YAML frontmatter rendered at the top of the document
 - Page size (A4, Letter, Legal), margins and landscape orientation
 - Single file or a whole directory at once
+- One long page with no page breaks (`--long`), for reading on screen
 
 ## Requirements
 
@@ -72,6 +73,7 @@ For a short command, add an alias to `~/.zshrc` (or `~/.bashrc`):
 
 ```bash
 alias md2pdf='PYTHONPATH=/path/to/parent python3 -m md_to_pdf'
+alias md2longpdf='md2pdf --long'   # optional: one long page, see below
 ```
 
 Run `source ~/.zshrc` in terminals that are already open. New terminals pick it up automatically. Then:
@@ -91,6 +93,7 @@ md2pdf docs/
 | `--page-size` | `A4`, `Letter` or `Legal` | `A4` |
 | `--margin` | CSS page margin, e.g. `20mm` | `18mm` |
 | `--landscape` | Landscape orientation | Off |
+| `--long` | Put the whole document on one tall page with no page breaks (needs a Chromium-based browser) | Off |
 | `--browser` | Path to a Chrome/Chromium/Brave/Edge executable | Auto-detected |
 | `--keep-html` | Keep the intermediate HTML file for debugging | Off |
 | `--open` | Open the PDF after conversion (macOS only) | Off |
@@ -140,6 +143,26 @@ python3 md_to_pdf cover.pdf intro.md chapters/ appendix.pdf --combine -o book.pd
 With `--delete-md`, the Markdown sources are deleted only after the combined PDF is written. If any
 file fails to convert, nothing is written.
 
+### One long page (`md2longpdf`)
+
+`--long` puts the whole document on one page sized to fit the content, so nothing is split across
+pages: no code block, table or image is cut in half. It's still a normal PDF that opens anywhere,
+and on screen it reads like one long scroll. The page is as wide as `--page-size` (and
+`--landscape`), with `--margin` around the content.
+
+```bash
+python3 md_to_pdf notes.md --long
+md2longpdf notes.md        # with the alias above
+```
+
+Notes:
+
+- It's meant for screens. It won't print well on normal paper; use the default paged output for that.
+- It needs Chrome, Brave, Edge or Chromium. WeasyPrint and wkhtmltopdf can't size the page to the content.
+- Chrome can't print a page much taller than about 19 m (~55,000 pt). A longer document is split
+  into as few equal tall pages as needed.
+- It works with `--append`, `--combine` and directories too. Each Markdown file becomes its own long page.
+
 ### From Python
 
 ```python
@@ -147,6 +170,7 @@ from pathlib import Path
 from md_to_pdf import render_markdown_file
 
 render_markdown_file(Path("notes.md"), page_size="Letter", landscape=True)
+render_markdown_file(Path("notes.md"), long_page=True)  # one long page
 ```
 
 ## How it works
@@ -160,7 +184,7 @@ Markdown → HTML → PDF:
 | `preprocess.py` | Frontmatter, GitHub alerts, task lists |
 | `latex.py` | Protects `$...$` math from Markdown and hands it to KaTeX |
 | `md_html.py` | Markdown → HTML (markdown-it-py, Python-Markdown, or bare fallback) |
-| `template.py` | Builds the full HTML page |
+| `template.py` | Builds the full HTML page (and sizes the page for `--long`) |
 | `styles.css` | All PDF styling — edit this to change the look |
 | `renderers.py` | Finds a browser and prints the HTML to PDF |
 | `merge.py` | Joins PDFs (`--append`, `--combine`) |

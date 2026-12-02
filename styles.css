@@ -76,6 +76,13 @@ hr {
     border: 0;
 }
 
+/* h1/h2 already draw a bottom border; a `---` right after them would stack a
+   second line underneath, so let the heading's border act as the divider. */
+h1 + hr,
+h2 + hr {
+    display: none;
+}
+
 /* Tables */
 table {
     border-collapse: collapse;

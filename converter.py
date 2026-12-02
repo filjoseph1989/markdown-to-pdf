@@ -27,8 +27,13 @@ def render_markdown_file(
     custom_browser: Optional[str] = None,
     keep_html: bool = False,
     open_after: bool = False,
+    long_page: bool = False,
 ) -> Path:
-    """Convert a single Markdown file to PDF."""
+    """Convert a single Markdown file to PDF.
+
+    With long_page, the document is printed on one tall page sized to its content
+    (no page breaks). That needs a Chromium-based browser to measure the content.
+    """
     if not input_file.is_file():
         raise FileNotFoundError(f"Input file not found: {input_file}")
 
@@ -54,6 +59,7 @@ def render_markdown_file(
         margin=margin,
         landscape=landscape,
         with_math=bool(formulas),
+        long_page=long_page,
     )
 
     # Write temporary HTML file next to the source so relative image paths resolve
@@ -63,6 +69,11 @@ def render_markdown_file(
     try:
         # Determine rendering engine
         browser_bin = custom_browser or find_chromium_executable()
+        if long_page and not browser_bin:
+            # WeasyPrint and wkhtmltopdf don't run the script that sizes the page
+            raise RuntimeError(
+                "--long needs a Chromium-based browser (Chrome, Brave, Edge or Chromium)."
+            )
         success = False
 
         if browser_bin:
@@ -72,6 +83,9 @@ def render_markdown_file(
                 browser_bin=browser_bin,
                 landscape=landscape,
             )
+
+        if not success and long_page:
+            raise RuntimeError("Chromium failed to render the long PDF.")
 
         if not success:
             success = generate_pdf_with_weasyprint(temp_html, output_pdf)

@@ -47,6 +47,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Render in landscape orientation",
     )
     parser.add_argument(
+        "--long",
+        action="store_true",
+        help="Put the whole document on one tall page sized to its content, with no "
+             "page breaks (for reading on screen, not printing). Needs a Chromium-based browser.",
+    )
+    parser.add_argument(
         "--browser",
         type=str,
         default=None,
@@ -98,6 +104,7 @@ def convert_file(args: argparse.Namespace, input_path: Path) -> None:
                 landscape=args.landscape,
                 custom_browser=args.browser,
                 keep_html=args.keep_html,
+                long_page=args.long,
                 open_after=args.open,
             )
             print(f"✓ Successfully generated PDF: {out}")
@@ -119,6 +126,7 @@ def append_file(args: argparse.Namespace, input_path: Path) -> Path:
         landscape=args.landscape,
         custom_browser=args.browser,
         keep_html=args.keep_html,
+        long_page=args.long,
     )
 
     if not target.exists():
@@ -165,6 +173,7 @@ def convert_directory(args: argparse.Namespace, input_path: Path) -> None:
                 landscape=args.landscape,
                 custom_browser=args.browser,
                 keep_html=args.keep_html,
+                long_page=args.long,
                 open_after=False,
             )
             print(f"  ✓ {f.name} -> {dest_pdf.name}")
@@ -229,6 +238,7 @@ def combine_inputs(args: argparse.Namespace) -> None:
                     landscape=args.landscape,
                     custom_browser=args.browser,
                     keep_html=args.keep_html,
+                    long_page=args.long,
                 )
                 pdfs.append(rendered)
                 print(f"  ✓ {source.name}")
