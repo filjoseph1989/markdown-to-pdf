@@ -1,5 +1,6 @@
 """Markdown to HTML Conversion."""
 
+import re
 import sys
 
 try:
@@ -41,7 +42,7 @@ def convert_markdown_to_html(md_text: str) -> str:
             "markdown.extensions.sane_lists",
             "markdown.extensions.admonition",
         ]
-        return markdown.markdown(md_text, extensions=extensions)
+        return markdown.markdown(dedent_fences(md_text), extensions=extensions)
 
     print(
         "Warning: no Markdown library is installed, so tables, lists, bold text, links and "
@@ -51,12 +52,54 @@ def convert_markdown_to_html(md_text: str) -> str:
     return convert_markdown_minimal(md_text)
 
 
+FENCE_OPEN_RE = re.compile(r"^( +)(`{3,}|~{3,})(.*)$")
+
+
+def dedent_fences(md_text: str) -> str:
+    """Move indented fenced code blocks (e.g. inside a list item) to column 0.
+
+    Python-Markdown's fenced_code only sees fences that start a line. An indented
+    one, as under a numbered step, becomes inline code instead: the language tag
+    (```sh) shows up as text and the lines run together. Removing the fence's
+    indent from the fence and its contents makes it a real code block again. The
+    list item ends there, but the code renders correctly.
+    """
+    out = []
+    lines = md_text.split("\n")
+    i = 0
+    while i < len(lines):
+        match = FENCE_OPEN_RE.match(lines[i])
+        if not match:
+            out.append(lines[i])
+            i += 1
+            continue
+
+        indent, fence, _ = match.groups()
+        close_re = re.compile(rf"^ *{re.escape(fence[0])}{{{len(fence)},}}\s*$")
+        end = i + 1
+        while end < len(lines) and not close_re.match(lines[end]):
+            end += 1
+        if end == len(lines):
+            # No closing fence: leave the rest untouched
+            out.extend(lines[i:])
+            break
+
+        # Python-Markdown needs a blank line before a fenced block
+        if out and out[-1].strip():
+            out.append("")
+        for line in lines[i:end + 1]:
+            out.append(line[len(indent):] if line.startswith(indent) else line.lstrip(" "))
+        i = end + 1
+
+    return "\n".join(out)
+
+
 def convert_markdown_minimal(md_text: str) -> str:
     """Minimal pure Python fallback: headings, rules, paragraphs and fenced code only."""
     html_lines = []
     in_code_block = False
 
-    for line in md_text.split("\n"):
+    for line in dedent_fences(md_text).split("\n"):
         if line.startswith("```"):
             if in_code_block:
                 html_lines.append("</code></pre>")
